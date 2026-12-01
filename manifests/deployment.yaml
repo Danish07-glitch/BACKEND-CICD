@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  labels:
+    app: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: django
+          image: hello-world-backend:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - gunicorn
+            - config.wsgi:application
+            - --bind=0.0.0.0:8000
+            - --workers=3
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            # Django rejects any Host header not listed here.
+            - name: DJANGO_ALLOWED_HOSTS
+              value: hello.local,backend,localhost,127.0.0.1
+          readinessProbe:
+            httpGet:
+              path: /api/hello/
+              port: http
+              # The kubelet sends the pod IP as Host, which is not an allowed
+              # host, so send one that is.
+              httpHeaders:
+                - name: Host
+                  value: hello.local
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/hello/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: hello.local
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
