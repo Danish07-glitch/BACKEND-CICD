@@ -1,18 +1,39 @@
+# Public address for the API: https://api.sayeddanish.co.in
+#
+#   browser -> ALB (HTTPS, ACM certificate) -> backend pods directly
+#
+# Same group.name as the frontend's Ingress, so both share ONE ALB: the ALB
+# picks the target by host name (sayeddanish.co.in / www -> frontend,
+# api.sayeddanish.co.in -> backend). A different group name, or none, would
+# create and bill a second ALB.
+#
+# Settings that apply to the whole ALB (scheme, listen-ports) must match the
+# frontend's Ingress.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: backend
   labels:
     app: backend
+  annotations:
+    alb.ingress.kubernetes.io/group.name: sayeddanishkazi
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    # Send traffic straight to pod IPs.
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    # The ALB calls each pod by IP, so the Host header is the pod IP, which
+    # Django rejects. /healthz answers before that check (api/middleware.py).
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    # The certificate is found automatically: an Issued ACM certificate in
+    # us-east-1 must cover api.sayeddanish.co.in.
 spec:
-  ingressClassName: nginx
+  ingressClassName: alb
   rules:
-    # Shares the host with the frontend Ingress, which owns "/".
-    # This rule is more specific, so /api/* lands on Django.
-    - host: hello.local
+    - host: api.sayeddanish.co.in
       http:
         paths:
-          - path: /api
+          - path: /
             pathType: Prefix
             backend:
               service:

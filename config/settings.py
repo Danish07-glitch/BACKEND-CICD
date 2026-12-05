@@ -26,6 +26,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First, so /healthz answers before anything validates the Host header
+    # (the ALB health check sends the pod IP as Host). See api/middleware.py.
+    "api.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -36,11 +39,13 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-# Let the Vite dev server talk to this API from its own origin.
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+# Sites allowed to call this API from a browser. The default lets the Vite dev
+# server use the API from its own origin. In Kubernetes the deployment sets
+# DJANGO_CORS_ALLOWED_ORIGINS to the frontend's domains, because the frontend
+# (sayeddanish.co.in) calls the API on another host (api.sayeddanish.co.in).
+CORS_ALLOWED_ORIGINS = os.environ.get(
+    "DJANGO_CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",")
 
 ROOT_URLCONF = "config.urls"
 
