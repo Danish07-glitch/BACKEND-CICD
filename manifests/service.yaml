@@ -5,11 +5,9 @@ metadata:
   labels:
     app: backend
 spec:
-  # Internal only: reachable inside the cluster at http://backend:8000.
-  # The frontend's nginx proxies /api/ here (frontend repo, nginx.conf). The
-  # site's only Ingress (class "alb", one AWS ALB) is in the frontend repo; the
-  # backend has none, because ALB health checks send the pod IP as the Host
-  # header, which Django rejects.
+  # ClusterIP: not public by itself. The public address,
+  # https://api.sayeddanishkazi.co.in, comes from manifests/ingress.yaml (an
+  # ALB shared with the frontend). Inside the cluster: http://backend:8000.
   type: ClusterIP
   selector:
     app: backend

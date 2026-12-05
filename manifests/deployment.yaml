@@ -41,24 +41,24 @@ spec:
                 configMapKeyRef:
                   name: backend-config
                   key: DJANGO_DEBUG
-          # The kubelet would send the pod IP as Host, which Django rejects, so
-          # send "localhost" (in DJANGO_ALLOWED_HOSTS) instead.
+            - name: DJANGO_CORS_ALLOWED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-config
+                  key: DJANGO_CORS_ALLOWED_ORIGINS
+          # /healthz answers before Django checks the Host header (the kubelet
+          # sends the pod IP), so no Host header is needed. Same path as the
+          # ALB health check in manifests/ingress.yaml.
           readinessProbe:
             httpGet:
-              path: /api/hello/
+              path: /healthz
               port: http
-              httpHeaders:
-                - name: Host
-                  value: localhost
             initialDelaySeconds: 3
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /api/hello/
+              path: /healthz
               port: http
-              httpHeaders:
-                - name: Host
-                  value: localhost
             initialDelaySeconds: 15
             periodSeconds: 20
           resources:
