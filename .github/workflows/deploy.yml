@@ -85,16 +85,16 @@ jobs:
       - name: Update kubeconfig
         run: aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
 
-      # The manifest references a local image name (hello-world-backend:latest).
-      # Rewrite it to the ECR image built above before applying, so the apply
-      # itself rolls out the new version.
+      # The manifest references the ECR image with the "latest" tag. Rewrite it
+      # to the commit-SHA tag built above before applying, so the apply itself
+      # rolls out the new version.
       - name: Point the manifest at the new image
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           file=manifests/deployment.yaml
           image="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
-          sed -i "s|image: ${ECR_REPOSITORY}:latest|image: ${image}|" "$file"
+          sed -i -E "s|image: ([^[:space:]]*/)?${ECR_REPOSITORY}:[^[:space:]]+|image: ${image}|" "$file"
           grep -q "image: ${image}" "$file" || { echo "::error::image line not found in $file"; exit 1; }
 
       - name: Apply manifests

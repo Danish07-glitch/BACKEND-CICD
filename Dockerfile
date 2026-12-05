@@ -16,5 +16,7 @@ USER app
 
 EXPOSE 8000
 
-# The Deployment sets the same command; this is the default for `docker run`.
+# How the app starts, both for `docker run` and in Kubernetes (the Deployment
+# doesn't override it). Keep the port in sync with containerPort in
+# manifests/deployment.yaml.
 CMD ["gunicorn", "config.wsgi:application", "--bind=0.0.0.0:8000", "--workers=3"]

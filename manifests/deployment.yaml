@@ -5,7 +5,9 @@ metadata:
   labels:
     app: backend
 spec:
-  replicas: 2
+  # One replica: the cluster runs on a single t3.small (max 11 pods) shared with
+  # the frontend, so a second replica on the same node adds no resilience.
+  replicas: 1
   selector:
     matchLabels:
       app: backend
@@ -16,29 +18,38 @@ spec:
     spec:
       containers:
         - name: django
-          image: hello-world-backend:latest
+          # The deploy workflow replaces ":latest" with the commit SHA it just built.
+          image: 983272048314.dkr.ecr.us-east-1.amazonaws.com/hello-world-backend:latest
           imagePullPolicy: IfNotPresent
-          command:
-            - gunicorn
-            - config.wsgi:application
-            - --bind=0.0.0.0:8000
-            - --workers=3
+          # No "command": the container starts with the Dockerfile's CMD
+          # (gunicorn on port 8000).
           ports:
+            # Must match the port gunicorn binds to in the Dockerfile. The name
+            # "http" is used by the Service (targetPort) and the probes below.
             - name: http
               containerPort: 8000
+          # Settings from manifests/configmap.yaml, one variable per key.
+          # A new key in the ConfigMap must also be listed here to be used.
           env:
-            # Django rejects any Host header not listed here.
             - name: DJANGO_ALLOWED_HOSTS
-              value: hello.local,backend,localhost,127.0.0.1
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-config
+                  key: DJANGO_ALLOWED_HOSTS
+            - name: DJANGO_DEBUG
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-config
+                  key: DJANGO_DEBUG
+          # The kubelet would send the pod IP as Host, which Django rejects, so
+          # send "localhost" (in DJANGO_ALLOWED_HOSTS) instead.
           readinessProbe:
             httpGet:
               path: /api/hello/
               port: http
-              # The kubelet sends the pod IP as Host, which is not an allowed
-              # host, so send one that is.
               httpHeaders:
                 - name: Host
-                  value: hello.local
+                  value: localhost
             initialDelaySeconds: 3
             periodSeconds: 10
           livenessProbe:
@@ -47,7 +58,7 @@ spec:
               port: http
               httpHeaders:
                 - name: Host
-                  value: hello.local
+                  value: localhost
             initialDelaySeconds: 15
             periodSeconds: 20
           resources:
