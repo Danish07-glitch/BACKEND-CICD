@@ -1,10 +1,10 @@
-# Public address for the API: https://api.sayeddanishkazi.co.in
+# Public address for the API: https://api.sayeddanish.co.in
 #
 #   browser -> ALB (HTTPS, ACM certificate) -> backend pods directly
 #
 # Same group.name as the frontend's Ingress, so both share ONE ALB: the ALB
-# picks the target by host name (sayeddanishkazi.co.in / www -> frontend,
-# api.sayeddanishkazi.co.in -> backend). A different group name, or none, would
+# picks the target by host name (sayeddanish.co.in / www -> frontend,
+# api.sayeddanish.co.in -> backend). A different group name, or none, would
 # create and bill a second ALB.
 #
 # Settings that apply to the whole ALB (scheme, listen-ports) must match the
@@ -26,11 +26,11 @@ metadata:
     # Django rejects. /healthz answers before that check (api/middleware.py).
     alb.ingress.kubernetes.io/healthcheck-path: /healthz
     # The certificate is found automatically: an Issued ACM certificate in
-    # us-east-1 must cover api.sayeddanishkazi.co.in.
+    # us-east-1 must cover api.sayeddanish.co.in.
 spec:
   ingressClassName: alb
   rules:
-    - host: api.sayeddanishkazi.co.in
+    - host: api.sayeddanish.co.in
       http:
         paths:
           - path: /

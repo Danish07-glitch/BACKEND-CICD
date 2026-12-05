@@ -6,7 +6,7 @@ metadata:
     app: backend
 spec:
   # ClusterIP: not public by itself. The public address,
-  # https://api.sayeddanishkazi.co.in, comes from manifests/ingress.yaml (an
+  # https://api.sayeddanish.co.in, comes from manifests/ingress.yaml (an
   # ALB shared with the frontend). Inside the cluster: http://backend:8000.
   type: ClusterIP
   selector:

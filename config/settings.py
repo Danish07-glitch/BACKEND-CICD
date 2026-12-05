@@ -42,7 +42,7 @@ MIDDLEWARE = [
 # Sites allowed to call this API from a browser. The default lets the Vite dev
 # server use the API from its own origin. In Kubernetes the deployment sets
 # DJANGO_CORS_ALLOWED_ORIGINS to the frontend's domains, because the frontend
-# (sayeddanishkazi.co.in) calls the API on another host (api.sayeddanishkazi.co.in).
+# (sayeddanish.co.in) calls the API on another host (api.sayeddanish.co.in).
 CORS_ALLOWED_ORIGINS = os.environ.get(
     "DJANGO_CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")
